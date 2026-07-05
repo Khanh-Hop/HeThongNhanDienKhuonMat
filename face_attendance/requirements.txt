@@ -1,0 +1,19 @@
+# =============================================================
+# requirements.txt (thu muc goc du an)
+# =============================================================
+# Nhom 1 - BAT BUOC cho phan THI NGHIEM xu ly anh (thuat toan tu cai)
+numpy>=1.26            # bieu dien anh dang mang, tinh ma tran/khoang cach/histogram
+Pillow>=10.0           # doc/ghi/resize anh (I/O hop le, khong phai thuat toan chinh)
+matplotlib>=3.7        # ve confusion matrix, bieu do khao sat tham so, anh trung gian
+pandas>=2.0            # quan ly CSV metadata & bang ket qua
+
+# Nhom 2 - CHI dung cho DEMO WEB va camera (khong dung de chung minh thuat toan)
+# opencv-contrib-python chi dung cho: mo webcam va Haar Cascade phat hien mat.
+# Phan NHAN DIEN loi da thay bang pipeline tu cai (src/), khong dung LBPHFaceRecognizer.
+opencv-contrib-python>=4.10.0
+mysql-connector-python>=9.0
+openpyxl>=3.1
+flask>=3.0
+
+# Nhom 3 - tuy chon (chay unit test)
+pytest>=8.0

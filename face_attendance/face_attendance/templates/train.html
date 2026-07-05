@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+
+{% block title %}Huấn luyện Mô hình - FaceAttend{% endblock %}
+
+{% block nav_train %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    .train-layout {
+        display: grid;
+        grid-template-columns: 1fr 1.5fr;
+        gap: 2rem;
+    }
+
+    @media (max-width: 1024px) {
+        .train-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .stat-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.85rem 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .stat-row:last-child {
+        border-bottom: none;
+    }
+
+    .stat-label {
+        color: var(--text-muted);
+        font-weight: 500;
+    }
+
+    .stat-value {
+        color: var(--text-main);
+        font-weight: 700;
+    }
+
+    /* Spinner */
+    .spinner {
+        display: none;
+        width: 40px;
+        height: 40px;
+        border: 4px solid rgba(255, 255, 255, 0.1);
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 1.5rem auto;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    /* Thuyết minh học thuật */
+    .theory-section {
+        background: rgba(var(--primary-rgb), 0.01);
+        border-radius: 16px;
+        padding: 1.5rem;
+        border: 1px solid var(--glass-border);
+        margin-top: 1.5rem;
+    }
+
+    .theory-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        margin-bottom: 0.75rem;
+        color: var(--secondary);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .theory-text {
+        font-size: 0.88rem;
+        color: var(--text-muted);
+        line-height: 1.6;
+    }
+
+    .theory-highlight {
+        color: var(--text-main);
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Huấn luyện Mô hình nhận diện</h1>
+    <p class="page-subtitle">Duyệt qua kho ảnh mẫu và huấn luyện bộ phân loại khuôn mặt LBP+HOG+KNN tự cài.</p>
+</div>
+
+<div class="train-layout">
+    <!-- Cột trái: Điều khiển Huấn luyện -->
+    <div>
+        <div class="glass-panel">
+            <div class="panel-title">
+                <i class="fa-solid fa-gears" style="color: var(--primary);"></i> Trạng thái & Điều khiển
+            </div>
+            
+            <div style="margin-bottom: 1.5rem;">
+                <div class="stat-row">
+                    <span class="stat-label">Số sinh viên đăng ký:</span>
+                    <span class="stat-value" id="statStudents">0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Tổng số ảnh mẫu đã thu thập:</span>
+                    <span class="stat-value" id="statSamples">0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Dung lượng tập tin mô hình (models/):</span>
+                    <span class="stat-value" id="statModelSize">Chưa có</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Cập nhật lần cuối:</span>
+                    <span class="stat-value" id="statLastUpdated">Chưa rõ</span>
+                </div>
+            </div>
+            
+            <div style="text-align: center;">
+                <button class="btn btn-primary" style="width: 100%; padding: 1rem;" id="trainBtn" onclick="runTraining()">
+                    <i class="fa-solid fa-brain"></i> Bắt đầu Huấn luyện
+                </button>
+                
+                <div class="spinner" id="trainSpinner"></div>
+                <p id="trainStatusText" style="margin-top: 1rem; font-size: 0.9rem; font-weight: 500; display: none; color: var(--secondary);"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột phải: Thuyết minh Giải thuật (Báo cáo môn học) -->
+    <div>
+        <div class="glass-panel">
+            <div class="panel-title">
+                <i class="fa-solid fa-graduation-cap" style="color: var(--primary);"></i> Thuyết minh Giải thuật Xử lý ảnh & Thị giác Máy tính
+            </div>
+            
+            <!-- Bước 1 -->
+            <div class="theory-section">
+                <h4 class="theory-title">
+                    <span style="background: var(--primary); color: #fff; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 0.75rem;">1</span>
+                    Phát hiện Khuôn mặt (Haar Cascades)
+                </h4>
+                <p class="theory-text">
+                    Sử dụng tệp <code class="theory-highlight">haarcascade_frontalface_default.xml</code> được huấn luyện sẵn của OpenCV. Thuật toán quét cửa sổ trượt qua ảnh, tính toán nhanh các đặc trưng giống Haar (như chênh lệch độ sáng vùng mắt và má) nhờ vào <span class="theory-highlight">Ảnh tích lũy (Integral Image)</span>. Bộ phân loại dạng tầng (Cascade Classifier) giúp loại nhanh các vùng không chứa mặt ở các lớp đầu, tăng tối đa tốc độ xử lý trên CPU.
+                </p>
+            </div>
+
+            <!-- Bước 2 -->
+            <div class="theory-section">
+                <h4 class="theory-title">
+                    <span style="background: var(--primary); color: #fff; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 0.75rem;">2</span>
+                    Tiền xử lý ảnh nâng cao (CLAHE & Bilateral)
+                </h4>
+                <p class="theory-text">
+                    Để giải quyết vấn đề nhiễu camera và thay đổi ánh sáng phòng, dự án áp dụng 2 bước tiền xử lý toán học:
+                    <br>
+                    • <span class="theory-highlight">CLAHE (Cân bằng lược đồ xám thích ứng giới hạn ngưỡng):</span> Chia ảnh thành các ô nhỏ 8x8, cân bằng lược đồ mức xám cục bộ và giới hạn đỉnh nhiễu để tránh chói, giúp chi tiết khuôn mặt sắc nét bất kể phòng tối hay sáng một bên.
+                    <br>
+                    • <span class="theory-highlight">Lọc Bilateral (Lọc song phương):</span> Làm mịn da mặt khử nhiễu nhiễu hạt nhưng giữ lại nguyên vẹn các cạnh biên sắc (mắt, mũi, miệng). Kỹ thuật này sử dụng phân phối Gaussian trên cả miền không gian và miền giá trị cường độ xám.
+                </p>
+            </div>
+
+            <!-- Bước 3 -->
+            <div class="theory-section">
+                <h4 class="theory-title">
+                    <span style="background: var(--primary); color: #fff; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 0.75rem;">3</span>
+                    Trích xuất đặc trưng LBP + HOG & So sánh bằng KNN (tự cài)
+                </h4>
+                <p class="theory-text">
+                    Pipeline <span class="theory-highlight">LBP + HOG + KNN tự cài</span> (không dùng LBPHFaceRecognizer) hoạt động như sau:
+                    <br>
+                    • <span class="theory-highlight">LBP Operator:</span> So sánh giá trị độ sáng của tâm pixel với 8 pixel lân cận. Nếu lớn hơn hoặc bằng tâm thì gán là 1, ngược lại gán là 0. Ghép chuỗi 8 số nhị phân này thành 1 số thập phân (0-255), rồi chia ảnh mặt thành lưới 8x8 ô và đếm histogram mã LBP theo từng ô.
+                    <br>
+                    • <span class="theory-highlight">HOG:</span> Tính gradient (hướng + độ lớn) trên từng ô nhỏ để mô tả hình dạng/đường biên khuôn mặt, bổ sung cho đặc trưng kết cấu của LBP.
+                    <br>
+                    • <span class="theory-highlight">KNN + ngưỡng T:</span> Vector LBP+HOG được so khoảng cách <span class="theory-highlight">Euclidean</span> với k láng giềng gần nhất (K-Nearest Neighbors tự cài) đã lưu trong <code>models/</code>. Khoảng cách càng thấp, độ tin cậy càng cao; nếu khoảng cách vượt ngưỡng T thì hệ thống báo "người lạ" và không ghi điểm danh.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Tải thông tin thống kê huấn luyện
+    function loadStats() {
+        fetch('/api/train/stats')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('statStudents').textContent = data.students;
+                document.getElementById('statSamples').textContent = data.samples;
+                document.getElementById('statModelSize').textContent = data.model_size || 'Chưa có file mô hình';
+                document.getElementById('statLastUpdated').textContent = data.last_updated || 'Chưa huấn luyện';
+            })
+            .catch(err => {
+                console.error("Lỗi lấy thông tin stats: ", err);
+                showToast('Không thể kết nối máy chủ thống kê', 'danger');
+            });
+    }
+
+    // Thực hiện huấn luyện
+    function runTraining() {
+        const btn = document.getElementById('trainBtn');
+        const spinner = document.getElementById('trainSpinner');
+        const text = document.getElementById('trainStatusText');
+        
+        btn.disabled = true;
+        spinner.style.display = 'block';
+        text.style.display = 'block';
+        text.textContent = 'Đang trích đặc trưng LBP+HOG và huấn luyện KNN...';
+        
+        showToast('Bắt đầu quá trình huấn luyện mô hình!', 'info');
+
+        fetch('/api/train', { method: 'POST' })
+            .then(res => res.json())
+            .then(data => {
+                btn.disabled = false;
+                spinner.style.display = 'none';
+                
+                if (data.status === 'success') {
+                    text.textContent = data.message;
+                    text.style.color = 'var(--success)';
+                    showToast('Huấn luyện mô hình thành công!', 'success');
+                    loadStats();
+                } else {
+                    text.textContent = 'Lỗi: ' + data.message;
+                    text.style.color = 'var(--danger)';
+                    showToast(data.message || 'Huấn luyện thất bại!', 'danger');
+                }
+            })
+            .catch(err => {
+                btn.disabled = false;
+                spinner.style.display = 'none';
+                text.textContent = 'Lỗi kết nối máy chủ.';
+                text.style.color = 'var(--danger)';
+                showToast('Lỗi kết nối máy chủ khi huấn luyện', 'danger');
+            });
+    }
+
+    // Chạy tải ban đầu
+    loadStats();
+</script>
+{% endblock %}

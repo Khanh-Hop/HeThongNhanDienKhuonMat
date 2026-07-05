@@ -1,0 +1,510 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard Sinh viên - FaceAttend{% endblock %}
+
+{% block nav_student_dashboard %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    .student-grid {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        gap: 2rem;
+    }
+
+    @media (max-width: 1100px) {
+        .student-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .welcome-card {
+        background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.08) 0%, rgba(var(--secondary-rgb), 0.05) 100%);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        padding: 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 2rem;
+    }
+
+    .stats-container {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        padding: 1.5rem;
+        text-align: center;
+        box-shadow: 0 4px 15px rgba(var(--primary-rgb), 0.02);
+    }
+
+    .stat-num {
+        font-size: 2rem;
+        font-weight: 800;
+        margin-bottom: 0.25rem;
+        background: linear-gradient(to right, var(--primary), var(--text-muted));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .stat-num.success {
+        background: linear-gradient(to right, #059669, #10b981);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .stat-num.danger {
+        background: linear-gradient(to right, #dc2626, #f87171);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .stat-title {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    /* Webcam checkin */
+    .self-camera-container {
+        width: 100%;
+        aspect-ratio: 4/3;
+        background: #000;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid var(--glass-border);
+        position: relative;
+        margin-bottom: 1.5rem;
+    }
+
+    .self-video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scaleX(-1); /* Mirror view */
+    }
+
+    .camera-placeholder {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-muted);
+        text-align: center;
+        gap: 10px;
+        background: #f8fafc;
+    }
+
+    .camera-placeholder i {
+        font-size: 3rem;
+        color: var(--primary);
+        opacity: 0.2;
+    }
+
+    /* Checklist */
+    .logs-container {
+        max-height: 380px;
+        overflow-y: auto;
+    }
+
+    .tabs-container {
+        display: flex;
+        background: rgba(var(--primary-rgb), 0.03);
+        border-radius: 12px;
+        padding: 4px;
+        margin-bottom: 1.25rem;
+        border: 1px solid var(--glass-border);
+    }
+    
+    .tab-btn {
+        flex: 1;
+        padding: 10px;
+        border-radius: 8px;
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+    
+    .tab-btn:hover {
+        color: var(--primary);
+    }
+    
+    .tab-btn.active {
+        background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%) !important;
+        color: #fff !important;
+        box-shadow: 0 4px 12px rgba(var(--primary-rgb), 0.25);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Banner chào mừng -->
+<div class="welcome-card">
+    <div>
+        <h2 style="font-size: 1.8rem; font-weight: 800; color: var(--primary); margin-bottom: 0.5rem;">
+            Xin chào, {{ session.get('full_name') }}!
+        </h2>
+        <p style="color: var(--text-muted); font-size: 0.95rem;">
+            MSSV: <strong style="color: var(--primary);">{{ session.get('username') }}</strong> | Lớp: <strong style="color: var(--primary);">{{ student_class }}</strong>
+        </p>
+    </div>
+    <div style="font-size: 3.5rem; color: rgba(var(--primary-rgb), 0.08);">
+        <i class="fa-solid fa-graduation-cap"></i>
+    </div>
+</div>
+
+<!-- Grid chính -->
+<div class="student-grid">
+    <!-- Cột trái: Thống kê & Lịch sử cá nhân -->
+    <div>
+        <!-- Stats Row -->
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-num success" id="statRate">0%</div>
+                <div class="stat-title">Tỷ lệ đi học</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-num" id="statPresent">0</div>
+                <div class="stat-title">Số ngày đi học</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-num danger" id="statAbsent">0</div>
+                <div class="stat-title">Số ngày vắng</div>
+            </div>
+        </div>
+
+        <!-- Bảng lịch sử điểm danh -->
+        <div class="glass-panel" style="min-height: 300px;">
+            <div class="panel-title">
+                <i class="fa-solid fa-clock-rotate-left" style="color: var(--primary);"></i> Lịch sử điểm danh cá nhân
+            </div>
+            
+            <div class="logs-container">
+                <div class="table-responsive">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Ngày học</th>
+                                <th>Giờ điểm danh</th>
+                                <th>Độ tin cậy</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody id="personalLogsTable">
+                            <tr>
+                                <td colspan="4" style="text-align: center; padding: 2rem;">Đang tải lịch sử...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột phải: Camera tự điểm danh -->
+    <div>
+        <div class="glass-panel">
+            <div class="panel-title">
+                <i class="fa-solid fa-circle-user" style="color: var(--secondary);"></i> Tự điểm danh qua Web
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem; line-height: 1.4;">
+                Chọn chế độ Camera phù hợp, kích hoạt camera và bấm nút xác thực để ghi nhận chuyên cần hôm nay.
+            </p>
+
+            <div class="tabs-container">
+                <button class="tab-btn active" onclick="switchCameraMode('browser')" id="tabBrowser">
+                    <i class="fa-solid fa-globe"></i>Webcam Trình duyệt
+                </button>
+                <button class="tab-btn" onclick="switchCameraMode('server')" id="tabServer">
+                    <i class="fa-solid fa-server"></i>Camera Máy chủ
+                </button>
+            </div>
+            
+            <div class="self-camera-container">
+                <video id="selfVideo" class="self-video" autoplay playsinline></video>
+                <img id="serverVideo" class="self-video" style="display: none; transform: none;" src="" alt="Server camera feed">
+                <div class="camera-placeholder" id="videoPlaceholder">
+                    <i class="fa-solid fa-camera"></i>
+                    <p id="placeholderText">Camera chưa được kích hoạt</p>
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: 1rem;">
+                <button class="btn btn-secondary" style="flex: 1;" id="startCamBtn" onclick="toggleCamera()">
+                    <i class="fa-solid fa-video"></i> Kích hoạt Camera
+                </button>
+                <button class="btn btn-primary" style="flex: 1.2;" id="checkinBtn" onclick="performCheckin()" disabled>
+                    <i class="fa-solid fa-circle-check"></i> Điểm danh
+                </button>
+            </div>
+            
+            <canvas id="captureCanvas" style="display: none;"></canvas>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let localStream = null;
+    let currentMode = 'browser'; // 'browser' | 'server'
+    let serverActive = false;
+
+    // Tải thông số thống kê cá nhân
+    function loadPersonalStats() {
+        fetch('/api/student/stats')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('statRate').textContent = `${data.attendance_rate}%`;
+                document.getElementById('statPresent').textContent = data.present;
+                document.getElementById('statAbsent').textContent = data.absent;
+                
+                const tbody = document.getElementById('personalLogsTable');
+                if (data.logs.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="4" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                                Bạn chưa có dữ liệu điểm danh nào trong hệ thống.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                let html = '';
+                data.logs.forEach(l => {
+                    html += `
+                        <tr>
+                            <td><i class="fa-regular fa-calendar-check" style="margin-right: 6px; color: var(--success);"></i>${l.attendance_date.split('-').reverse().join('/')}</td>
+                            <td>${l.attendance_time}</td>
+                            <td><span style="color: #10b981; font-weight: bold;">${l.confidence}%</span></td>
+                            <td><span class="badge badge-success">Có mặt</span></td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            })
+            .catch(err => {
+                console.error("Lỗi tải thống kê sinh viên: ", err);
+                showToast('Không thể kết nối máy chủ thống kê', 'danger');
+            });
+    }
+
+    // Chuyển đổi chế độ Camera
+    function switchCameraMode(mode) {
+        if (currentMode === mode) return;
+        
+        stopAllCameras();
+        currentMode = mode;
+        
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        if (mode === 'browser') {
+            document.getElementById('tabBrowser').classList.add('active');
+            document.getElementById('selfVideo').style.display = 'block';
+            document.getElementById('serverVideo').style.display = 'none';
+            document.getElementById('placeholderText').textContent = 'Camera chưa được kích hoạt';
+            document.getElementById('startCamBtn').innerHTML = '<i class="fa-solid fa-video"></i> Kích hoạt Camera';
+            document.getElementById('checkinBtn').disabled = true;
+            document.getElementById('checkinBtn').innerHTML = '<i class="fa-solid fa-circle-check"></i> Điểm danh';
+        } else {
+            document.getElementById('tabServer').classList.add('active');
+            document.getElementById('selfVideo').style.display = 'none';
+            document.getElementById('serverVideo').style.display = 'block';
+            document.getElementById('placeholderText').textContent = 'Nhấp kích hoạt để kết nối camera máy chủ';
+            document.getElementById('startCamBtn').innerHTML = '<i class="fa-solid fa-video"></i> Kích hoạt Camera';
+            document.getElementById('checkinBtn').disabled = true;
+            document.getElementById('checkinBtn').innerHTML = '<i class="fa-solid fa-circle-check"></i> Điểm danh';
+        }
+    }
+
+    // Dừng tất cả các luồng camera
+    function stopAllCameras() {
+        if (localStream) {
+            localStream.getTracks().forEach(track => track.stop());
+            localStream = null;
+            document.getElementById('selfVideo').srcObject = null;
+        }
+        
+        serverActive = false;
+        document.getElementById('serverVideo').src = '';
+        document.getElementById('videoPlaceholder').style.display = 'flex';
+    }
+
+    // Toggle Camera button handler
+    function toggleCamera() {
+        if (currentMode === 'browser') {
+            initWebcam();
+        } else {
+            initServerCam();
+        }
+    }
+
+    // Kích hoạt camera trình duyệt
+    function initWebcam() {
+        const video = document.getElementById('selfVideo');
+        const placeholder = document.getElementById('videoPlaceholder');
+        const startBtn = document.getElementById('startCamBtn');
+        const checkinBtn = document.getElementById('checkinBtn');
+        
+        if (localStream) {
+            stopAllCameras();
+            startBtn.innerHTML = '<i class="fa-solid fa-video"></i> Kích hoạt Camera';
+            checkinBtn.disabled = true;
+            return;
+        }
+
+        showToast('Đang yêu cầu quyền truy cập Camera trình duyệt...', 'info');
+
+        navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
+            .then(stream => {
+                localStream = stream;
+                video.srcObject = stream;
+                placeholder.style.display = 'none';
+                startBtn.innerHTML = '<i class="fa-solid fa-video-slash"></i> Tắt Camera';
+                checkinBtn.disabled = false;
+                showToast('Camera trình duyệt đã sẵn sàng!', 'success');
+            })
+            .catch(err => {
+                console.error("Lỗi truy cập camera: ", err);
+                showToast('Không thể truy cập camera trình duyệt. Hãy thử chế độ Camera Máy chủ.', 'danger');
+            });
+    }
+
+    // Kích hoạt camera máy chủ
+    function initServerCam() {
+        const img = document.getElementById('serverVideo');
+        const placeholder = document.getElementById('videoPlaceholder');
+        const startBtn = document.getElementById('startCamBtn');
+        const checkinBtn = document.getElementById('checkinBtn');
+        
+        if (serverActive) {
+            stopAllCameras();
+            startBtn.innerHTML = '<i class="fa-solid fa-video"></i> Kích hoạt Camera';
+            checkinBtn.disabled = true;
+            return;
+        }
+        
+        showToast('Đang kết nối tới Camera máy chủ...', 'info');
+        img.src = '/video_feed?show_labels=false&t=' + new Date().getTime();
+        
+        placeholder.style.display = 'none';
+        serverActive = true;
+        startBtn.innerHTML = '<i class="fa-solid fa-video-slash"></i> Tắt Camera';
+        checkinBtn.disabled = false;
+        showToast('Đã kết nối luồng Camera máy chủ!', 'success');
+    }
+
+    // Checkin button handler
+    function performCheckin() {
+        if (currentMode === 'browser') {
+            performSelfCheckin();
+        } else {
+            performServerCheckin();
+        }
+    }
+
+    // Gửi ảnh chụp tự điểm danh lên server (Browser Webcam Mode)
+    function performSelfCheckin() {
+        if (!localStream) return;
+        
+        const video = document.getElementById('selfVideo');
+        const canvas = document.getElementById('captureCanvas');
+        const context = canvas.getContext('2d');
+        const checkinBtn = document.getElementById('checkinBtn');
+        
+        canvas.width = 640;
+        canvas.height = 480;
+        
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        const dataUrl = canvas.toDataURL('image/jpeg');
+        const base64Data = dataUrl.split(',')[1];
+        
+        checkinBtn.disabled = true;
+        checkinBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang xác thực mặt...';
+        showToast('Đang tải ảnh và đối chiếu khuôn mặt...', 'info');
+        
+        fetch('/api/student/self_checkin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image: base64Data })
+        })
+        .then(res => res.json())
+        .then(data => {
+            checkinBtn.disabled = false;
+            checkinBtn.innerHTML = '<i class="fa-solid fa-circle-check"></i> Điểm danh';
+            
+            if (data.status === 'success') {
+                showToast(data.message + ` (Độ tin cậy: ${data.confidence}%)`, 'success', 5000);
+                loadPersonalStats();
+            } else {
+                showToast(data.message, 'danger', 5000);
+            }
+        })
+        .catch(err => {
+            console.error("Lỗi điểm danh từ xa: ", err);
+            checkinBtn.disabled = false;
+            checkinBtn.innerHTML = '<i class="fa-solid fa-circle-check"></i> Điểm danh';
+            showToast('Lỗi kết nối khi gửi ảnh điểm danh', 'danger');
+        });
+    }
+
+    // Tự điểm danh qua Camera máy chủ (Server Camera Mode)
+    function performServerCheckin() {
+        if (!serverActive) return;
+        
+        const checkinBtn = document.getElementById('checkinBtn');
+        checkinBtn.disabled = true;
+        checkinBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang xác thực...';
+        showToast('Đang phân tích khuôn mặt trên Camera máy chủ...', 'info');
+        
+        fetch('/api/student/self_checkin_server', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            checkinBtn.disabled = false;
+            checkinBtn.innerHTML = '<i class="fa-solid fa-circle-check"></i> Điểm danh';
+            
+            if (data.status === 'success') {
+                showToast(data.message + ` (Độ tin cậy: ${data.confidence}%)`, 'success', 5000);
+                loadPersonalStats();
+            } else {
+                showToast(data.message, 'danger', 5000);
+            }
+        })
+        .catch(err => {
+            console.error("Lỗi điểm danh qua máy chủ: ", err);
+            checkinBtn.disabled = false;
+            checkinBtn.innerHTML = '<i class="fa-solid fa-circle-check"></i> Điểm danh';
+            showToast('Lỗi kết nối máy chủ khi xác thực khuôn mặt', 'danger');
+        });
+    }
+
+    // Chạy tải ban đầu
+    loadPersonalStats();
+</script>
+{% endblock %}

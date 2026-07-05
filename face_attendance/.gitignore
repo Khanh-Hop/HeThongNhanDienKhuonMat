@@ -1,0 +1,24 @@
+# Moi truong ao
+.venv/
+.venv-mac/
+env/
+__pycache__/
+*.pyc
+
+# File he thong
+.DS_Store
+
+# Model / ket qua nang (co the tao lai)
+trainer/trainer.yml
+results/feature_db.npz
+results/**/*.jpg
+results/**/*.png
+
+# Exports Excel demo
+exports/*.xlsx
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Models folder containing extracted numpy features
+face_attendance/models/

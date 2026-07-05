@@ -1,0 +1,368 @@
+{% extends "base.html" %}
+
+{% block title %}Quản lý Sinh viên - FaceAttend{% endblock %}
+
+{% block nav_students %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    .student-layout {
+        display: grid;
+        grid-template-columns: 1.2fr 2fr;
+        gap: 2rem;
+    }
+
+    @media (max-width: 1024px) {
+        .student-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* Modal Chụp ảnh */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(12px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        padding: 1.5rem;
+    }
+
+    .modal-content {
+        background: #ffffff;
+        background-image: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        padding: 2rem;
+        max-width: 550px;
+        width: 100%;
+        box-shadow: 0 15px 50px -10px rgba(var(--primary-rgb), 0.15);
+        text-align: center;
+    }
+
+    .modal-title {
+        font-size: 1.5rem;
+        font-weight: 800;
+        margin-bottom: 0.5rem;
+        background: linear-gradient(to right, var(--primary), var(--secondary));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .modal-stream {
+        width: 100%;
+        aspect-ratio: 4/3;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid var(--glass-border);
+        background: #000;
+        margin: 1.5rem 0;
+    }
+
+    .modal-stream img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    /* Progress bar */
+    .progress-container {
+        width: 100%;
+        height: 12px;
+        background: rgba(var(--primary-rgb), 0.05);
+        border-radius: 9999px;
+        overflow: hidden;
+        margin-bottom: 0.5rem;
+        border: 1px solid rgba(var(--primary-rgb), 0.05);
+    }
+
+    .progress-bar {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%);
+        border-radius: 9999px;
+        transition: width 0.3s ease;
+    }
+
+    .progress-text {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-muted);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Quản lý Sinh viên</h1>
+    <p class="page-subtitle">Đăng ký thông tin và thu thập mẫu khuôn mặt phục vụ cho huấn luyện.</p>
+</div>
+
+<div class="student-layout">
+    <!-- Cột trái: Form đăng ký mới -->
+    <div>
+        <div class="glass-panel">
+            <div class="panel-title">
+                <i class="fa-solid fa-user-plus" style="color: var(--primary);"></i> Đăng ký Sinh viên mới
+            </div>
+            
+            <form id="registerForm" onsubmit="submitRegistration(event)">
+                <div class="form-group">
+                    <label class="form-label" for="studentCode">Mã số sinh viên (MSSV)</label>
+                    <input type="text" class="form-control" id="studentCode" placeholder="Ví dụ: SV001" required autocomplete="off">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="fullName">Họ và tên</label>
+                    <input type="text" class="form-control" id="fullName" placeholder="Ví dụ: Nguyễn Văn A" required autocomplete="off">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="className">Lớp học</label>
+                    <input type="text" class="form-control" id="className" placeholder="Ví dụ: D18_ATTT" required autocomplete="off">
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                    <i class="fa-solid fa-camera"></i> Đăng ký & Bắt đầu chụp ảnh
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Cột phải: Danh sách sinh viên hiện có -->
+    <div>
+        <div class="glass-panel" style="display: flex; flex-direction: column; height: 100%;">
+            <div class="panel-title">
+                <i class="fa-solid fa-id-card" style="color: var(--primary);"></i> Danh sách Sinh viên (<span id="studentCount">0</span>)
+            </div>
+            
+            <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>MSSV</th>
+                            <th>Họ và tên</th>
+                            <th>Lớp</th>
+                            <th>Ngày đăng ký</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentTableBody">
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 2rem;">Đang tải danh sách...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Chụp ảnh tự động -->
+<div class="modal-overlay" id="captureModal">
+    <div class="modal-content">
+        <h3 class="modal-title">Thu thập ảnh khuôn mặt mẫu</h3>
+        <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 5px;">
+            Hãy nhìn thẳng vào camera, xoay nhẹ mặt sang 2 bên để hệ thống tự động chụp đủ 60 ảnh mẫu chất lượng.
+        </p>
+        
+        <div class="modal-stream">
+            <img src="" alt="Live feed capture" id="captureStreamImg">
+        </div>
+        
+        <div class="progress-container">
+            <div class="progress-bar" id="captureProgressBar"></div>
+        </div>
+        
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem;">
+            <span class="progress-text" id="captureProgressText">Đang chuẩn bị camera...</span>
+            <button class="btn btn-danger" style="padding: 0.5rem 1rem; font-size: 0.8rem;" onclick="cancelCapture()">Hủy bỏ</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Thông báo Hoàn tất & Nhắc nhở Huấn luyện -->
+<div class="modal-overlay" id="successModal">
+    <div class="modal-content" style="max-width: 450px;">
+        <div style="font-size: 4.5rem; color: var(--success); margin-bottom: 1rem; filter: drop-shadow(0 0 15px rgba(30, 136, 229, 0.4));">
+            <i class="fa-solid fa-circle-check"></i>
+        </div>
+        <h3 class="modal-title" style="color: var(--success); font-size: 1.6rem; font-weight: 800;">Thu thập ảnh thành công!</h3>
+        <p style="color: var(--text-main); font-size: 0.95rem; margin: 1.25rem 0; line-height: 1.6;">
+            Hệ thống đã thu thập đủ <strong>60 ảnh mẫu</strong> chất lượng cho sinh viên mới.
+            <br><br>
+            <span style="color: var(--warning); font-weight: 700;"><i class="fa-solid fa-triangle-exclamation"></i> LƯU Ý QUAN TRỌNG:</span>
+            <br>
+            Bạn <strong>bắt buộc phải huấn luyện lại mô hình</strong> để cập nhật dữ liệu nhận dạng mới, nếu không sinh viên sẽ không thể đăng nhập hoặc điểm danh.
+        </p>
+        
+        <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+            <button class="btn btn-secondary" style="flex: 1;" onclick="closeSuccessModal()">Để sau</button>
+            <a class="btn btn-primary" style="flex: 1.5;" href="/train">
+                <i class="fa-solid fa-brain"></i> Huấn luyện ngay
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentStudentId = null;
+    let captureInterval = null;
+
+    // Tải danh sách sinh viên
+    function loadStudents() {
+        fetch('/api/students')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('studentCount').textContent = data.length;
+                const tbody = document.getElementById('studentTableBody');
+                
+                if (data.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                                Chưa có sinh viên nào đăng ký trong cơ sở dữ liệu.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                let html = '';
+                data.forEach(s => {
+                    html += `
+                        <tr>
+                            <td>${s.id}</td>
+                            <td><code style="background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px;">${s.student_code}</code></td>
+                            <td style="color: var(--text-main); font-weight: 600;">${s.full_name}</td>
+                            <td>${s.class_name}</td>
+                            <td>${s.created_at || 'N/A'}</td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            })
+            .catch(err => {
+                console.error("Lỗi tải danh sách sinh viên: ", err);
+                showToast('Không thể tải danh sách sinh viên', 'danger');
+            });
+    }
+
+    // Submit form đăng ký sinh viên mới
+    function submitRegistration(event) {
+        event.preventDefault();
+        
+        const code = document.getElementById('studentCode').value.trim();
+        const name = document.getElementById('fullName').value.trim();
+        const className = document.getElementById('className').value.trim();
+        
+        fetch('/api/students/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ student_code: code, full_name: name, class_name: className })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                currentStudentId = data.student_id;
+                showToast('Đã lưu thông tin sinh viên vào DB. Bắt đầu chụp ảnh!', 'success');
+                openCaptureModal(currentStudentId);
+            } else {
+                showToast(data.message || 'Đăng ký thất bại (có thể trùng MSSV)', 'danger');
+            }
+        })
+        .catch(err => {
+            console.error("Lỗi đăng ký sinh viên: ", err);
+            showToast('Lỗi kết nối máy chủ', 'danger');
+        });
+    }
+
+    // Mở modal chụp ảnh mẫu
+    function openCaptureModal(studentId) {
+        const modal = document.getElementById('captureModal');
+        const img = document.getElementById('captureStreamImg');
+        const bar = document.getElementById('captureProgressBar');
+        const text = document.getElementById('captureProgressText');
+        
+        bar.style.width = '0%';
+        text.textContent = 'Đang khởi động camera...';
+        
+        // Gắn stream từ Flask
+        img.src = `/register_feed/${studentId}`;
+        modal.style.display = 'flex';
+        
+        // Bắt đầu kiểm tra tiến trình định kỳ
+        captureInterval = setInterval(() => {
+            checkCaptureProgress(studentId);
+        }, 500);
+    }
+
+    // Kiểm tra tiến trình chụp ảnh của student_id
+    function checkCaptureProgress(studentId) {
+        fetch(`/api/register_status/${studentId}`)
+            .then(res => res.json())
+            .then(data => {
+                const count = data.count;
+                const total = data.total;
+                
+                const percent = (count / total) * 100;
+                document.getElementById('captureProgressBar').style.width = `${percent}%`;
+                document.getElementById('captureProgressText').textContent = `Đã chụp: ${count}/${total} ảnh mẫu`;
+                
+                if (count >= total) {
+                    closeCaptureModal(true);
+                }
+            })
+            .catch(err => {
+                console.error("Lỗi lấy tiến trình chụp: ", err);
+            });
+    }
+
+    // Đóng modal chụp
+    function closeCaptureModal(success = false) {
+        clearInterval(captureInterval);
+        document.getElementById('captureModal').style.display = 'none';
+        document.getElementById('captureStreamImg').src = '';
+        
+        if (success) {
+            // Reset form và tải lại danh sách sinh viên
+            document.getElementById('registerForm').reset();
+            loadStudents();
+            
+            // Hiển thị modal thông báo thành công nhắc nhở huấn luyện
+            document.getElementById('successModal').style.display = 'flex';
+        }
+    }
+
+    // Đóng modal thông báo thành công
+    function closeSuccessModal() {
+        document.getElementById('successModal').style.display = 'none';
+    }
+
+    // Hủy bỏ phiên chụp
+    function cancelCapture() {
+        if (currentStudentId) {
+            fetch(`/api/register_cancel/${currentStudentId}`, { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    showToast('Đã hủy chụp và xóa thông tin sinh viên lỗi', 'warning');
+                    closeCaptureModal(false);
+                    loadStudents();
+                });
+        } else {
+            closeCaptureModal(false);
+        }
+    }
+
+    // Chạy tải ban đầu
+    loadStudents();
+</script>
+{% endblock %}

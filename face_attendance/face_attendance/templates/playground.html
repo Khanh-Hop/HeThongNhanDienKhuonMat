@@ -1,0 +1,370 @@
+{% extends "base.html" %}
+
+{% block title %}Khảo sát Tham số Thực nghiệm - FaceAttend{% endblock %}
+
+{% block nav_playground %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    .playground-container {
+        display: grid;
+        grid-template-columns: 1fr 2.5fr;
+        gap: 2rem;
+    }
+
+    @media (max-width: 1024px) {
+        .playground-container {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .source-box {
+        border: 2px dashed var(--glass-border);
+        border-radius: 16px;
+        padding: 1.5rem;
+        text-align: center;
+        margin-bottom: 1.5rem;
+        background: rgba(var(--primary-rgb), 0.02);
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+
+    .source-box:hover {
+        border-color: var(--primary);
+        background: rgba(var(--primary-rgb), 0.05);
+    }
+
+    .preview-thumb {
+        max-width: 100%;
+        max-height: 180px;
+        border-radius: 8px;
+        border: 1px solid var(--glass-border);
+        margin-top: 1rem;
+        display: none;
+    }
+
+    /* Sweep Grid */
+    .sweep-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+        margin-top: 1.5rem;
+    }
+
+    @media (max-width: 768px) {
+        .sweep-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .sweep-card {
+        background: rgba(var(--primary-rgb), 0.02);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        padding: 1rem;
+        text-align: center;
+    }
+
+    .sweep-header {
+        font-weight: 700;
+        font-size: 1rem;
+        color: var(--primary);
+        margin-bottom: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .sweep-img-box {
+        width: 100%;
+        aspect-ratio: 1;
+        background: #f1f5f9;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid rgba(var(--primary-rgb), 0.05);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 0.75rem;
+    }
+
+    .sweep-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .sweep-stat {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        text-align: left;
+        background: rgba(var(--primary-rgb), 0.01);
+        padding: 0.5rem 0.75rem;
+        border-radius: 8px;
+        border: 1px solid rgba(var(--primary-rgb), 0.04);
+    }
+
+    .sweep-stat-item {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 4px;
+    }
+
+    .sweep-stat-item:last-child {
+        margin-bottom: 0;
+    }
+
+    .academic-box {
+        background: rgba(var(--primary-rgb), 0.03);
+        border: 1px solid rgba(var(--primary-rgb), 0.15);
+        border-radius: 16px;
+        padding: 1.5rem;
+        margin-top: 2rem;
+    }
+
+    .academic-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--primary);
+        margin-bottom: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .academic-body {
+        font-size: 0.88rem;
+        color: var(--text-muted);
+        line-height: 1.6;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Khảo sát Tham số Thực nghiệm</h1>
+    <p class="page-subtitle">Chạy thử nghiệm song song với 3 giá trị khác nhau để so sánh định lượng và định tính.</p>
+</div>
+
+<div class="playground-container">
+    <!-- Cột trái: Điều khiển đầu vào và tham số -->
+    <div>
+        <div class="glass-panel">
+            <div class="panel-title">
+                <i class="fa-solid fa-sliders" style="color: var(--primary);"></i> Cấu hình Khảo sát
+            </div>
+            
+            <!-- Bước 1: Nguồn ảnh -->
+            <div class="form-group">
+                <label class="form-label">Bước 1: Nguồn ảnh khảo sát</label>
+                <div class="source-box" onclick="triggerFileInput()">
+                    <i class="fa-solid fa-cloud-arrow-up" style="font-size: 2rem; color: var(--primary); margin-bottom: 8px; display: block;"></i>
+                    <span style="font-size: 0.85rem; font-weight: 600;">Tải tệp ảnh lên từ máy tính</span>
+                    <input type="file" id="imageInput" style="display: none;" accept="image/*" onchange="handleFileSelect(event)">
+                </div>
+                
+                <div style="text-align: center; margin: 0.75rem 0; color: var(--text-muted); font-size: 0.8rem; font-weight: 700;">- HOẶC -</div>
+                
+                <button class="btn btn-secondary" style="width: 100%;" onclick="useCameraFrame()">
+                    <i class="fa-solid fa-camera"></i> Chụp khung hình từ Webcam live
+                </button>
+                
+                <img id="previewImage" class="preview-thumb" alt="Preview">
+            </div>
+
+            <!-- Bước 2: Chọn giải thuật -->
+            <div class="form-group" style="margin-top: 1.5rem;">
+                <label class="form-label" for="techSelect">Bước 2: Chọn kỹ thuật khảo sát</label>
+                <select class="form-control" id="techSelect">
+                    <option value="bilateral">Bộ lọc Bilateral Filter</option>
+                    <option value="haar" selected>Phát hiện mặt Haar Cascade</option>
+                    <option value="skin">Phân đoạn màu da HSV</option>
+                    <option value="lbp">Mẫu nhị phân cục bộ LBPH</option>
+                </select>
+            </div>
+            
+            <!-- Nút bấm chạy -->
+            <button class="btn btn-primary" style="width: 100%; padding: 0.85rem; margin-top: 1.5rem;" id="runSweepBtn" onclick="runSweep()">
+                <i class="fa-solid fa-circle-play"></i> Bắt đầu quét tham số
+            </button>
+        </div>
+    </div>
+
+    <!-- Cột phải: Kết quả so sánh 3 cột -->
+    <div>
+        <div class="glass-panel" style="min-height: 480px;">
+            <div class="panel-title">
+                <i class="fa-solid fa-square-poll-vertical" style="color: var(--primary);"></i> Kết quả so sánh song song
+            </div>
+            
+            <div id="sweepResultContainer" style="display: none;">
+                <!-- Grid ảnh -->
+                <div class="sweep-grid" id="sweepGrid"></div>
+                
+                <!-- Nhận xét học thuật -->
+                <div class="academic-box">
+                    <h4 class="academic-title">
+                        <i class="fa-solid fa-graduation-cap"></i> Nhận xét & Biện luận khoa học (Lab Report Data)
+                    </h4>
+                    <div class="academic-body" id="academicComment"></div>
+                </div>
+            </div>
+            
+            <!-- Trạng thái chờ -->
+            <div id="sweepPlaceholder" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 350px; color: var(--text-muted); text-align: center; gap: 12px;">
+                <i class="fa-solid fa-chart-line" style="font-size: 3.5rem; opacity: 0.15;"></i>
+                <p>Hãy tải ảnh lên hoặc chụp từ camera, chọn giải thuật và bấm nút chạy để bắt đầu khảo sát.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let uploadedImageBase64 = null;
+
+    function triggerFileInput() {
+        document.getElementById('imageInput').click();
+    }
+
+    // Đọc file ảnh người dùng tải lên
+    function handleFileSelect(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const preview = document.getElementById('previewImage');
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+            
+            // Lấy base64
+            uploadedImageBase64 = e.target.result.split(',')[1];
+            showToast('Đã tải ảnh lên thành công!', 'success');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    // Chụp frame camera
+    function useCameraFrame() {
+        // Gửi request lấy frame từ server qua API camera
+        showToast('Đang chụp khung hình từ webcam live...', 'info');
+        
+        // Ta có thể gọi API Flask để lấy frame hiện tại
+        fetch('/api/current_processing')
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'has_face' && data.steps && data.steps.original) {
+                    const preview = document.getElementById('previewImage');
+                    preview.src = `data:image/jpeg;base64,${data.steps.original}`;
+                    preview.style.display = 'block';
+                    uploadedImageBase64 = data.steps.original;
+                    showToast('Đã chụp được ảnh khuôn mặt từ camera live!', 'success');
+                } else {
+                    // Gọi API lấy frame camera thô bất kỳ từ video feed
+                    // (Chúng ta có thể gửi request cho Flask chụp lại frame)
+                    // Ở đây, ta gửi null lên API sweep, API sẽ tự động đọc frame mới nhất của camera_manager!
+                    uploadedImageBase64 = null;
+                    const preview = document.getElementById('previewImage');
+                    preview.style.display = 'none';
+                    showToast('Sử dụng trực tiếp luồng camera live để khảo sát.', 'info');
+                }
+            })
+            .catch(err => {
+                uploadedImageBase64 = null;
+                showToast('Chế độ: Đọc trực tiếp webcam khi chạy quét.', 'info');
+            });
+    }
+
+    // Chạy khảo sát tham số
+    function runSweep() {
+        const tech = document.getElementById('techSelect').value;
+        const btn = document.getElementById('runSweepBtn');
+        const grid = document.getElementById('sweepGrid');
+        const commentBox = document.getElementById('academicComment');
+        const placeholder = document.getElementById('sweepPlaceholder');
+        const resultContainer = document.getElementById('sweepResultContainer');
+        
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang chạy quét tham số...';
+        showToast('Hệ thống đang xử lý ảnh toán học song song...', 'info');
+
+        fetch('/api/playground/sweep', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image: uploadedImageBase64, technique: tech })
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-circle-play"></i> Bắt đầu quét tham số';
+            
+            if (data.status === 'success') {
+                placeholder.style.display = 'none';
+                resultContainer.style.display = 'block';
+                
+                // RENDER GRID
+                let gridHtml = '';
+                const keys = Object.keys(data.results);
+                keys.forEach(k => {
+                    const imgB64 = data.results[k];
+                    const stat = data.stats[k];
+                    
+                    let statHtml = '';
+                    if (tech === 'skin') {
+                        statHtml = `
+                            <div class="sweep-stat-item"><span>Thời gian xử lý:</span><strong>${stat.time_ms} ms</strong></div>
+                            <div class="sweep-stat-item"><span>Tỷ lệ vùng da:</span><strong>${stat.skin_ratio}%</strong></div>
+                        `;
+                    } else if (tech === 'haar') {
+                        statHtml = `
+                            <div class="sweep-stat-item"><span>Thời gian xử lý:</span><strong>${stat.time_ms} ms</strong></div>
+                            <div class="sweep-stat-item"><span>Số khuôn mặt:</span><strong>${stat.detected_count}</strong></div>
+                        `;
+                    } else if (tech === 'bilateral') {
+                        statHtml = `
+                            <div class="sweep-stat-item"><span>Thời gian xử lý:</span><strong>${stat.time_ms} ms</strong></div>
+                            <div class="sweep-stat-item"><span>Khử nhiễu:</span><strong>Hoàn tất</strong></div>
+                        `;
+                    } else if (tech === 'lbp') {
+                        statHtml = `
+                            <div class="sweep-stat-item"><span>Thời gian vẽ lưới:</span><strong>${stat.time_ms} ms</strong></div>
+                            <div class="sweep-stat-item"><span>Số ô đặc trưng:</span><strong>${stat.num_cells} ô</strong></div>
+                        `;
+                    }
+                    
+                    let label = '';
+                    if (tech === 'skin') label = `Ngưỡng S_min = ${k}`;
+                    if (tech === 'haar') label = `minNeighbors = ${k}`;
+                    if (tech === 'bilateral') label = `Đường kính d = ${k}`;
+                    if (tech === 'lbp') label = `Cấu hình lưới ${k}`;
+                    
+                    gridHtml += `
+                        <div class="sweep-card">
+                            <div class="sweep-header">${label}</div>
+                            <div class="sweep-img-box">
+                                <img src="data:image/jpeg;base64,${imgB64}" class="sweep-img" alt="Result ${k}">
+                            </div>
+                            <div class="sweep-stat">${statHtml}</div>
+                        </div>
+                    `;
+                });
+                
+                grid.innerHTML = gridHtml;
+                
+                // RENDER COMMENT
+                commentBox.innerHTML = data.comment;
+                showToast('Khảo sát tham số hoàn tất!', 'success');
+            } else {
+                showToast(data.message || 'Chạy quét thất bại', 'danger');
+            }
+        })
+        .catch(err => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-circle-play"></i> Bắt đầu quét tham số';
+            console.error("Lỗi sweep tham số: ", err);
+            showToast('Lỗi kết nối khi gửi ảnh khảo sát', 'danger');
+        });
+    }
+</script>
+{% endblock %}

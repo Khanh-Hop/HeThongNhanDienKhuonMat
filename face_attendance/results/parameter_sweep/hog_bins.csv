@@ -1,0 +1,4 @@
+HOG orientation bins,accuracy,macro_f1
+6,0.6786,0.6422
+9,0.6667,0.6361
+12,0.6786,0.649

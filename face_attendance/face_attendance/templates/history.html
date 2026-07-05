@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}Lịch sử & Xuất báo cáo - FaceAttend{% endblock %}
+
+{% block nav_history %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    .filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+        align-items: flex-end;
+        background: rgba(var(--primary-rgb), 0.02);
+        padding: 1.5rem;
+        border-radius: 16px;
+        border: 1px solid var(--glass-border);
+        margin-bottom: 2rem;
+    }
+
+    .filter-item {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .report-grid {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr;
+        gap: 2rem;
+    }
+
+    @media (max-width: 1024px) {
+        .report-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Lịch sử & Báo cáo Điểm danh</h1>
+    <p class="page-subtitle">Tra cứu lịch sử điểm danh của hệ thống và xuất báo cáo ra Excel định dạng chuẩn.</p>
+</div>
+
+<div class="report-grid">
+    <!-- Cột trái: Tra cứu lịch sử -->
+    <div>
+        <div class="glass-panel" style="min-height: 500px; display: flex; flex-direction: column;">
+            <div class="panel-title">
+                <i class="fa-solid fa-calendar-days" style="color: var(--primary);"></i> Tra cứu theo ngày
+            </div>
+            
+            <div class="filter-bar" style="margin-bottom: 1.5rem; padding: 1rem;">
+                <div class="filter-item" style="flex: 1; min-width: 180px;">
+                    <label class="form-label" for="searchDate">Chọn ngày điểm danh</label>
+                    <input type="date" class="form-control" id="searchDate" required>
+                </div>
+                <button class="btn btn-primary" onclick="queryHistory()">
+                    <i class="fa-solid fa-magnifying-glass"></i> Tra cứu
+                </button>
+            </div>
+
+            <div class="table-responsive" style="flex: 1; max-height: 400px; overflow-y: auto;">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>MSSV</th>
+                            <th>Họ và tên</th>
+                            <th>Lớp</th>
+                            <th>Giờ điểm danh</th>
+                            <th>Độ tin cậy</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                                Hãy chọn ngày và bấm nút Tra cứu ở trên.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột phải: Xuất báo cáo Excel -->
+    <div style="display: flex; flex-direction: column; gap: 2rem;">
+        <div class="glass-panel">
+            <div class="panel-title">
+                <i class="fa-regular fa-file-excel" style="color: var(--success);"></i> Xuất Excel Báo cáo ngày
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+                Tạo và tải trực tiếp bảng Excel danh sách điểm danh cho một ngày cụ thể (Báo cáo ngày).
+            </p>
+            <div class="form-group">
+                <label class="form-label" for="excelDailyDate">Chọn ngày xuất báo cáo</label>
+                <input type="date" class="form-control" id="excelDailyDate">
+            </div>
+            <button class="btn btn-success" style="width: 100%;" onclick="exportDailyExcel()">
+                <i class="fa-solid fa-download"></i> Tải Báo cáo ngày (.xlsx)
+            </button>
+        </div>
+
+        <div class="glass-panel">
+            <div class="panel-title">
+                <i class="fa-regular fa-file-lines" style="color: var(--success);"></i> Xuất Excel Báo cáo khoảng ngày
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+                Xuất danh sách điểm danh dạng tổng hợp (theo tuần hoặc theo tháng) trong một khoảng thời gian chọn trước.
+            </p>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                <div class="form-group">
+                    <label class="form-label" for="excelRangeStart">Từ ngày</label>
+                    <input type="date" class="form-control" id="excelRangeStart">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="excelRangeEnd">Đến ngày</label>
+                    <input type="date" class="form-control" id="excelRangeEnd">
+                </div>
+            </div>
+            <button class="btn btn-success" style="width: 100%;" onclick="exportRangeExcel()">
+                <i class="fa-solid fa-download"></i> Tải Báo cáo khoảng ngày (.xlsx)
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Đặt ngày mặc định là hôm nay
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('searchDate').value = today;
+    document.getElementById('excelDailyDate').value = today;
+    document.getElementById('excelRangeEnd').value = today;
+    
+    // Đặt ngày bắt đầu mặc định là 7 ngày trước cho xuất khoảng ngày
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    document.getElementById('excelRangeStart').value = sevenDaysAgo.toISOString().split('T')[0];
+
+    // Truy vấn lịch sử qua AJAX
+    function queryHistory() {
+        const dateVal = document.getElementById('searchDate').value;
+        if (!dateVal) {
+            showToast('Vui lòng chọn ngày trước khi tra cứu', 'warning');
+            return;
+        }
+
+        const tbody = document.getElementById('historyTableBody');
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 2rem;">Đang tìm kiếm...</td></tr>';
+
+        fetch(`/api/history?date=${dateVal}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                                Không tìm thấy dữ liệu điểm danh cho ngày ${dateVal.split('-').reverse().join('/')}.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                let html = '';
+                data.forEach(r => {
+                    const confColor = r.confidence >= 80 ? 'color: #10b981; font-weight: bold;' : 'color: #fbbf24; font-weight: bold;';
+                    html += `
+                        <tr>
+                            <td><code style="background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px;">${r.student_code}</code></td>
+                            <td style="color: var(--text-main); font-weight: 600;">${r.full_name}</td>
+                            <td>${r.class_name}</td>
+                            <td><i class="fa-regular fa-clock" style="margin-right: 4px; font-size: 0.85rem;"></i>${r.attendance_time}</td>
+                            <td><span style="${confColor}">${r.confidence}%</span></td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+                showToast(`Đã tìm thấy ${data.length} lượt điểm danh`, 'success');
+            })
+            .catch(err => {
+                console.error("Lỗi tra cứu lịch sử: ", err);
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--danger); padding: 2rem;">Lỗi kết nối máy chủ.</td></tr>';
+                showToast('Không thể kết nối máy chủ để tra cứu', 'danger');
+            });
+    }
+
+    // Xuất báo cáo ngày
+    function exportDailyExcel() {
+        const dateVal = document.getElementById('excelDailyDate').value;
+        if (!dateVal) {
+            showToast('Vui lòng chọn ngày xuất Excel', 'warning');
+            return;
+        }
+        showToast('Đang tạo báo cáo Excel ngày...', 'info');
+        window.location.href = `/api/export/daily?date=${dateVal}`;
+    }
+
+    // Xuất báo cáo khoảng ngày
+    function exportRangeExcel() {
+        const start = document.getElementById('excelRangeStart').value;
+        const end = document.getElementById('excelRangeEnd').value;
+        if (!start || !end) {
+            showToast('Vui lòng chọn đầy đủ khoảng ngày', 'warning');
+            return;
+        }
+        showToast('Đang tạo báo cáo Excel khoảng ngày...', 'info');
+        window.location.href = `/api/export/range?start=${start}&end=${end}`;
+    }
+
+    // Tra cứu luôn lần đầu
+    queryHistory();
+</script>
+{% endblock %}

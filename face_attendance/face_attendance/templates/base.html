@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Hệ thống Điểm danh Khuôn mặt{% endblock %}</title>
+    <!-- Google Fonts: Outfit & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            /* Tone mau xanh la cay lam nghiep (Forest Green & Emerald Accent) */
+            --primary-rgb: 25, 135, 84;       /* Xanh la cay UTH (RGB) - #198754 */
+            --primary: rgb(var(--primary-rgb)); 
+            --primary-dark: #0f5132;          /* Xanh la cay sam - #0f5132 */
+            --sidebar-bg-start: #0a3622;      /* Xanh rung ram phan tren sidebar */
+            --sidebar-bg-end: #0f5132;        /* Xanh dam phan duoi sidebar */
+            
+            --secondary-rgb: 16, 185, 129;     /* Xanh ngoc luc bao (RGB) - #10b981 */
+            --secondary: rgb(var(--secondary-rgb)); 
+            
+            --accent-rgb: 220, 53, 69;        /* Do nhan (RGB) - #dc3545 */
+            --accent: rgb(var(--accent-rgb));   
+
+            --bg-gradient: linear-gradient(135deg, #f0fdf4 0%, #ffffff 50%, #f0fdf4 100%);
+            --glass-bg: #ffffff;
+            --glass-border: rgba(var(--primary-rgb), 0.10);
+            --glass-hover-bg: rgba(var(--primary-rgb), 0.04);
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --primary-glow: rgba(var(--primary-rgb), 0.15);
+            --success: #198754;
+            --warning: #f59e0b;
+            --danger: #dc3545;
+            --sidebar-width: 260px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+        }
+
+
+        .sidebar {
+            width: var(--sidebar-width);
+            background: linear-gradient(180deg, var(--sidebar-bg-start) 0%, var(--sidebar-bg-end) 100%);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 2rem 1.5rem;
+            z-index: 100;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            margin-bottom: 3rem;
+            background: linear-gradient(to right, #ffffff, #e8f5e9);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand i {
+            font-size: 1.5rem;
+            color: #a5d6a7;
+            -webkit-text-fill-color: initial;
+        }
+
+        .nav-links {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .nav-item a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #e0f2f1;
+            text-decoration: none;
+            padding: 0.85rem 1rem;
+            border-radius: 12px;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid transparent;
+        }
+
+        .nav-item a:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.05);
+            transform: translateX(4px);
+        }
+
+        .nav-item.active a {
+            color: #fff;
+            background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%);
+            box-shadow: 0 4px 20px rgba(var(--primary-rgb), 0.35);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .nav-item i {
+            width: 20px;
+            font-size: 1.1rem;
+            text-align: center;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+            padding-top: 1.5rem;
+            font-size: 0.8rem;
+            color: #e0f7fa;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        /* Vung noi dung chinh */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            padding: 2.5rem;
+            min-height: 100vh;
+            width: calc(100% - var(--sidebar-width));
+        }
+
+        /* Glassmorphism Panel - Thiet ke Sang cao cap */
+        .glass-panel {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 8px 30px rgba(var(--primary-rgb), 0.06), 0 1px 3px rgba(0, 0, 0, 0.02);
+            margin-bottom: 2rem;
+        }
+
+        .panel-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-left: 4px solid var(--primary);
+            padding-left: 12px;
+            color: var(--primary);
+        }
+
+        /* Tieu de trang */
+        .page-header {
+            margin-bottom: 2rem;
+        }
+
+        .page-title {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(to right, var(--primary-dark), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.35rem;
+        }
+
+        .page-subtitle {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* Nut bam (Buttons) */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid transparent;
+            text-decoration: none;
+            color: #fff;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            box-shadow: 0 4px 15px var(--primary-glow);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(var(--primary-rgb), 0.4);
+            background: linear-gradient(135deg, var(--secondary) 0%, var(--primary-dark) 100%);
+        }
+
+        .btn-secondary {
+            background: rgba(var(--primary-rgb), 0.05);
+            border-color: var(--glass-border);
+            color: var(--primary);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(var(--primary-rgb), 0.12);
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #1b8a1e 0%, #145c17 100%);
+            box-shadow: 0 4px 15px rgba(27, 138, 30, 0.2);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(27, 138, 30, 0.35);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger) 0%, #b91c1c 100%);
+            box-shadow: 0 4px 15px rgba(220, 38, 38, 0.2);
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(220, 38, 38, 0.35);
+        }
+
+        /* Bảng dữ liệu (Tables) - Sáng & Sắc nét */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .custom-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.95rem;
+            background: #ffffff;
+        }
+
+        .custom-table th {
+            background: rgba(var(--primary-rgb), 0.05);
+            color: var(--primary);
+            font-weight: 700;
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--glass-border);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .custom-table td {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid rgba(var(--primary-rgb), 0.05);
+            color: #1e293b;
+            font-weight: 500;
+        }
+
+        .custom-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .custom-table tr:hover td {
+            color: #0f172a;
+            background: rgba(var(--primary-rgb), 0.03);
+        }
+
+        /* Trang thai diem danh */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 0.35rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-success {
+            background: rgba(27, 138, 30, 0.10);
+            color: #145c17;
+            border: 1px solid rgba(27, 138, 30, 0.25);
+        }
+
+        .badge-warning {
+            background: rgba(217, 119, 6, 0.10);
+            color: #92400e;
+            border: 1px solid rgba(217, 119, 6, 0.25);
+        }
+
+        .badge-danger {
+            background: rgba(220, 38, 38, 0.10);
+            color: #991b1b;
+            border: 1px solid rgba(220, 38, 38, 0.25);
+        }
+
+        /* Form Controls - Sang */
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-main);
+        }
+
+        .form-control {
+            width: 100%;
+            background: #ffffff;
+            border: 1px solid rgba(var(--primary-rgb), 0.18);
+            border-radius: 12px;
+            padding: 0.75rem 1rem;
+            color: #0f172a;
+            font-family: inherit;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 3px rgba(var(--secondary-rgb), 0.15);
+            background: #ffffff;
+        }
+
+        /* Grid Layouts */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 1024px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Toast thong bao - Sang */
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            background: #ffffff;
+            border-left: 4px solid var(--primary);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            box-shadow: 0 10px 25px -5px rgba(var(--primary-rgb), 0.12);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 300px;
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border-top: 1px solid var(--glass-border);
+            border-right: 1px solid var(--glass-border);
+            border-bottom: 1px solid var(--glass-border);
+            color: var(--text-main);
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast-success {
+            border-left-color: var(--success);
+        }
+
+        .toast-danger {
+            border-left-color: var(--danger);
+        }
+
+        .toast-info {
+            border-left-color: var(--secondary);
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar">
+        <div class="brand">
+            <i class="fa-solid fa-circle-user"></i>
+            <span>FACEATTEND</span>
+        </div>
+
+        <ul class="nav-links">
+            <li class="nav-item {% block nav_home %}{% endblock %}">
+                <a href="/">
+                    <i class="fa-solid fa-house"></i>
+                    <span>Trang chủ</span>
+                </a>
+            </li>
+            {% if session.get('role') == 'admin' %}
+            <li class="nav-item {% block nav_dashboard %}{% endblock %}">
+                <a href="/admin/dashboard">
+                    <i class="fa-solid fa-camera"></i>
+                    <span>Điểm danh live</span>
+                </a>
+            </li>
+            <li class="nav-item {% block nav_students %}{% endblock %}">
+                <a href="/students">
+                    <i class="fa-solid fa-user-group"></i>
+                    <span>Quản lý sinh viên</span>
+                </a>
+            </li>
+            <li class="nav-item {% block nav_train %}{% endblock %}">
+                <a href="/train">
+                    <i class="fa-solid fa-brain"></i>
+                    <span>Huấn luyện mô hình</span>
+                </a>
+            </li>
+            <li class="nav-item {% block nav_history %}{% endblock %}">
+                <a href="/history">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span>Lịch sử & Báo cáo</span>
+                </a>
+            </li>
+            <li class="nav-item {% block nav_playground %}{% endblock %}">
+                <a href="/playground">
+                    <i class="fa-solid fa-flask"></i>
+                    <span>Khảo sát tham số</span>
+                </a>
+            </li>
+            {% elif session.get('role') == 'student' %}
+            <li class="nav-item {% block nav_student_dashboard %}{% endblock %}">
+                <a href="/student/dashboard">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span>Dashboard cá nhân</span>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+
+        <div class="sidebar-footer" style="color: #c8e6c9 !important;">
+            {% if session.get('username') %}
+            <div
+                style="margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.15); text-align: left;">
+                <p style="font-size: 0.72rem; color: #a5d6a7 !important;">Đang đăng nhập:</p>
+                <p
+                    style="font-weight: bold; color: #ffffff !important; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                    <i class="fa-solid fa-circle-check" style="color: var(--secondary) !important; font-size: 0.75rem;"></i>
+                    {{ session.get('full_name') or session.get('username') }}
+                </p>
+                <p
+                    style="font-size: 0.68rem; color: #c8e6c9 !important; text-transform: uppercase; font-weight: bold; margin-top: 2px;">
+                    {{ 'Giảng viên' if session.get('role') == 'admin' else 'Sinh viên' }}
+                </p>
+                <a href="/logout" class="btn btn-danger"
+                    style="width: 100%; padding: 0.4rem; font-size: 0.75rem; border-radius: 8px; margin-top: 8px;">
+                    <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất
+                </a>
+            </div>
+            {% else %}
+            <div style="margin-bottom: 1rem;">
+                <a href="/login" class="btn btn-primary"
+                    style="width: 100%; padding: 0.5rem; font-size: 0.8rem; border-radius: 8px;">
+                    <i class="fa-solid fa-right-to-bracket"></i> Đăng nhập
+                </a>
+            </div>
+            {% endif %}
+            <p style="color: #a5d6a7 !important;">Môn học: Xử lý ảnh & Thị giác máy tính</p>
+            <p style="font-size: 0.7rem; margin-top: 5px; opacity: 0.7; color: #c8e6c9 !important;">Phiên bản Web v1.0</p>
+        </div>
+    </nav>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        function showToast(message, type = 'info', duration = 3000) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+
+            let icon = 'fa-circle-info';
+            if (type === 'success') icon = 'fa-circle-check';
+            if (type === 'danger') icon = 'fa-circle-xmark';
+
+            toast.innerHTML = `
+                <i class="fa-solid ${icon}" style="color: var(--${type === 'info' ? 'secondary' : type}); font-size: 1.25rem;"></i>
+                <div style="flex: 1; font-weight: 500; font-size: 0.9rem;">${message}</div>
+            `;
+
+            container.appendChild(toast);
+
+            // Trigger animation
+            setTimeout(() => toast.classList.add('show'), 50);
+
+            // Remove toast
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 400);
+            }, duration);
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>

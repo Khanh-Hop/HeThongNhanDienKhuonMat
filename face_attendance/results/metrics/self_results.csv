@@ -1,0 +1,6 @@
+model,pipeline,feat_dim,accuracy,macro_precision,macro_recall,macro_f1,time_sec
+M1,Resize -> Gray -> Raw Pixel -> KNN,10000,0.7083,0.7493,0.7083,0.6803,4.5
+M2,Resize -> Gray -> HE -> Raw Pixel -> KNN,10000,0.6417,0.6559,0.6417,0.6206,4.22
+M3,Gray -> HE -> LBP histogram -> KNN,16384,0.7,0.7678,0.7,0.6707,7.39
+M4,Gray -> Gaussian -> Sobel -> HOG -> KNN,4356,0.5333,0.4366,0.5333,0.4579,5.25
+M5,HE + Gaussian -> LBP + HOG -> KNN  (de xuat),20740,0.5917,0.5446,0.5917,0.5446,13.4

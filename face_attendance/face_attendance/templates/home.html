@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+
+{% block title %}Trang chủ - Hệ thống Điểm danh Thông minh{% endblock %}
+
+{% block nav_home %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero-section {
+        text-align: center;
+        padding: 3rem 1.5rem;
+        background: radial-gradient(circle at 50% 50%, rgba(var(--primary-rgb), 0.07) 0%, transparent 80%);
+        border-radius: 24px;
+        border: 1px solid var(--glass-border);
+        margin-bottom: 3rem;
+    }
+
+    .hero-title {
+        font-size: 2.8rem;
+        font-weight: 800;
+        letter-spacing: -1px;
+        line-height: 1.2;
+        background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 50%, var(--secondary) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 1.25rem;
+        text-transform: uppercase;
+    }
+
+    .hero-desc {
+        max-width: 700px;
+        margin: 0 auto 2rem auto;
+        color: var(--text-muted);
+        font-size: 1.1rem;
+        line-height: 1.6;
+    }
+
+    .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 2rem;
+        margin-bottom: 3rem;
+    }
+
+    @media (max-width: 900px) {
+        .feature-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .feature-card {
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        border-radius: 20px;
+        padding: 2rem 1.5rem;
+        text-align: center;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 4px 20px rgba(var(--primary-rgb), 0.03);
+    }
+
+    .feature-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--primary);
+        box-shadow: 0 10px 25px -5px rgba(var(--primary-rgb), 0.15);
+    }
+
+    .feature-icon {
+        font-size: 2.5rem;
+        background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 1.25rem;
+    }
+
+    .feature-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        margin-bottom: 0.75rem;
+        color: var(--text-main);
+    }
+
+    .feature-desc {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        line-height: 1.5;
+    }
+
+    .tech-badges {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+    }
+
+    .tech-badge {
+        background: rgba(var(--primary-rgb), 0.05);
+        border: 1px solid var(--glass-border);
+        padding: 0.4rem 0.85rem;
+        border-radius: 9999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--primary);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <h1 class="hero-title">Hệ thống điểm danh thông minh<br>nhận diện khuôn mặt</h1>
+    <p class="hero-desc">
+        Giải pháp điểm danh sinh viên tự động hóa kết hợp giao diện Web trực quan và thuật toán Xử lý ảnh nâng cao. Tối ưu hóa độ tin cậy đạt 80% - 95%, hỗ trợ tự check-in qua camera thiết bị cá nhân.
+    </p>
+    
+    {% if not session.get('username') %}
+    <div style="display: flex; justify-content: center; gap: 1rem;">
+        <a href="/login" class="btn btn-primary" style="padding: 1rem 2.5rem; font-size: 1.05rem;">
+            <i class="fa-solid fa-right-to-bracket"></i> Đăng nhập hệ thống
+        </a>
+    </div>
+    {% else %}
+    <div style="display: flex; justify-content: center; gap: 1rem;">
+        {% if session.get('role') == 'admin' %}
+        <a href="/admin/dashboard" class="btn btn-primary" style="padding: 1rem 2.5rem; font-size: 1.05rem;">
+            <i class="fa-solid fa-camera"></i> Vào trang quản lý của Giảng viên
+        </a>
+        {% else %}
+        <a href="/student/dashboard" class="btn btn-primary" style="padding: 1rem 2.5rem; font-size: 1.05rem;">
+            <i class="fa-solid fa-chart-line"></i> Vào trang cá nhân Sinh viên
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="tech-badges">
+        <span class="tech-badge"><i class="fa-brands fa-python" style="color: var(--primary);"></i> Python 3.14</span>
+        <span class="tech-badge"><i class="fa-solid fa-bolt" style="color: var(--secondary);"></i> LBP + HOG + KNN (tự cài)</span>
+        <span class="tech-badge"><i class="fa-solid fa-cubes" style="color: var(--primary);"></i> Flask (Backend)</span>
+        <span class="tech-badge"><i class="fa-solid fa-database" style="color: var(--secondary);"></i> MySQL Database</span>
+        <span class="tech-badge"><i class="fa-regular fa-file-excel" style="color: var(--accent);"></i> OpenPyXL Reports</span>
+    </div>
+</div>
+
+<!-- Khung Phat bieu muc tieu / Gia thuyet nghien cuu khoa hoc (Bat buoc theo De cuong Bai tap lon) -->
+<div class="glass-panel" style="margin-top: -1.5rem; margin-bottom: 2rem; border-color: rgba(var(--primary-rgb), 0.18);">
+    <div class="panel-title" style="border-left-color: var(--secondary);">
+        <i class="fa-solid fa-graduation-cap" style="color: var(--secondary);"></i> PHÁT BIỂU MỤC TIÊU &amp; GIẢ THUYẾT KHOA HỌC
+    </div>
+    
+    <div style="display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 1.5rem; margin-top: 1rem; font-size: 0.88rem; line-height: 1.5;">
+        <!-- Van de -->
+        <div style="background: rgba(var(--primary-rgb), 0.03); border: 1px solid var(--glass-border); padding: 1.25rem; border-radius: 12px;">
+            <h4 style="font-weight: 700; color: var(--primary); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-circle-question" style="color: var(--danger);"></i> 1. VẤN ĐỀ NGHIÊN CỨU
+            </h4>
+            <p style="color: var(--text-muted);">
+                Xây dựng hệ thống tự động hóa điểm danh lớp học thời gian thực sử dụng camera, giải quyết bài toán nhận diện sai do thay đổi cường độ ánh sáng phức tạp và nhiễu ảnh thực tế trong phòng học.
+            </p>
+        </div>
+        
+        <!-- Gia thuyet -->
+        <div style="background: rgba(var(--secondary-rgb), 0.04); border: 1px solid rgba(var(--secondary-rgb), 0.15); padding: 1.25rem; border-radius: 12px;">
+            <h4 style="font-weight: 700; color: var(--primary); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-gears" style="color: var(--primary);"></i> 2. GIẢ THUYẾT NGHIÊN CỨU
+            </h4>
+            <ul style="margin-left: 1rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 4px;">
+                <li><strong style="color: var(--text-main);">GT1:</strong> Tiền xử lý bằng <i>CLAHE</i> và bộ lọc <i>Bilateral</i> giúp tăng độ chính xác nhận diện từ ~60% lên <b>80% - 95%</b> dưới ánh sáng phức tạp.</li>
+                <li><strong style="color: var(--text-main);">GT2:</strong> Tiền lọc bằng <i>Phân đoạn màu da HSV</i> sẽ giảm diện tích quét nền và tăng tốc độ xử lý của giải thuật Haar Cascade.</li>
+            </ul>
+        </div>
+        
+        <!-- Tieu chi thanh cong -->
+        <div style="background: rgba(var(--primary-rgb), 0.04); border: 1px solid rgba(var(--primary-rgb), 0.15); padding: 1.25rem; border-radius: 12px;">
+            <h4 style="font-weight: 700; color: var(--primary); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-circle-check" style="color: #1b8a1e;"></i> 3. TIÊU CHÍ THÀNH CÔNG
+            </h4>
+            <ul style="margin-left: 1rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 4px;">
+                <li>Độ chính xác nhận dạng thực tế trên tập kiểm thử (accuracy) đạt <b>&ge; 85%</b>.</li>
+                <li>Tốc độ xử lý khung hình đạt mức thời gian thực (<b>&le; 50ms/khung hình</b>).</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="feature-grid">
+    <!-- Card 1 -->
+    <div class="feature-card">
+        <i class="fa-solid fa-eye-low-vision feature-icon"></i>
+        <h3 class="feature-title">Xử lý ảnh chuyên sâu</h3>
+        <p class="feature-desc">
+            Sử dụng thuật toán CLAHE để cân bằng độ sáng thích ứng cục bộ và Lọc song phương (Bilateral Filter) giữ nguyên biên cấu trúc khuôn mặt giúp tăng độ chính xác đáng kể.
+        </p>
+    </div>
+    
+    <!-- Card 2 -->
+    <div class="feature-card">
+        <i class="fa-solid fa-shield-halved feature-icon"></i>
+        <h3 class="feature-title">Đăng nhập phân quyền</h3>
+        <p class="feature-desc">
+            Phân tách hai giao diện giảng viên quản trị tập trung và giao diện sinh viên theo dõi chuyên cần. Bảo mật mật khẩu người dùng bằng thuật toán băm một chiều SHA-256.
+        </p>
+    </div>
+    
+    <!-- Card 3 -->
+    <div class="feature-card">
+        <i class="fa-solid fa-mobile-screen-button feature-icon"></i>
+        <h3 class="feature-title">Tự điểm danh từ xa</h3>
+        <p class="feature-desc">
+            Sinh viên tự check-in bằng camera trình duyệt của thiết bị di động cá nhân. Hệ thống tự nhận diện đối chiếu khuôn mặt đăng ký để đảm bảo tính minh bạch.
+        </p>
+    </div>
+</div>
+
+<!-- Khung tổng quan giải thuật -->
+<div class="glass-panel">
+    <div class="panel-title">
+        <i class="fa-solid fa-diagram-project" style="color: var(--primary);"></i> Luồng xử lý kỹ thuật của hệ thống
+    </div>
+    
+    <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 2rem; margin-top: 1.5rem; align-items: center;">
+        <div style="line-height: 1.6; font-size: 0.95rem; color: var(--text-muted);">
+            <p style="margin-bottom: 1rem;">
+                Hệ thống hoạt động theo mô hình khép kín từ khâu thu thập dữ liệu thô đến mô hình toán học:
+            </p>
+            <ol style="margin-left: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                <li><strong style="color: var(--text-main);">Thu thập mẫu:</strong> Chụp nhanh 60 ảnh, tự động căn chỉnh và lưu trữ dưới dạng xám tối ưu.</li>
+                <li><strong style="color: var(--text-main);">Huấn luyện:</strong> Trích đặc trưng LBP+HOG tự cài và lưu vào 5 tập tin trong thư mục <code style="color: var(--secondary);">models/</code> (train_features.npy, train_labels.npy, label_map.json, knn_config.json, threshold.json).</li>
+                <li><strong style="color: var(--text-main);">Dự đoán:</strong> Đối chiếu khoảng cách Chi-Square thời gian thực để đưa ra tên sinh viên có độ tương đồng lớn nhất.</li>
+            </ol>
+        </div>
+        
+        <div style="background: rgba(var(--primary-rgb), 0.03); border: 1px solid rgba(var(--primary-rgb), 0.12); border-radius: 16px; padding: 1.5rem; font-family: monospace; font-size: 0.8rem; color: var(--primary);">
+            <div style="color: var(--text-muted); margin-bottom: 0.5rem;"># Quy trình tiền xử lý toán học khuôn mặt (Python Code)</div>
+            <div>gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)</div>
+            <div style="color: var(--secondary);"># Cân bằng ánh sáng thích ứng cục bộ CLAHE</div>
+            <div>clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8,8))</div>
+            <div>face_clahe = clahe.apply(face_crop)</div>
+            <div style="color: var(--secondary);"># Khử nhiễu camera bảo toàn góc cạnh</div>
+            <div>face_filtered = cv2.bilateralFilter(face_clahe, 9, 75, 75)</div>
+            <div style="color: var(--secondary);"># Trích xuất ma trận LBP nhị phân</div>
+            <div>lbp_matrix = compute_lbp_fast(face_filtered)</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
